@@ -98,6 +98,14 @@ export default function InvoiceModal({
   });
   const isNote = isCreditOrDebitNote(documentKind);
   const isProvisional = documentKind === "proforma" || documentKind === "quotation";
+  const hasManagementActions = Boolean(
+    onEdit ||
+      onDuplicate ||
+      (onConvert && isProvisional) ||
+      (onCreateNote && documentKind === "invoice" && status !== "draft") ||
+      (onSettle && status !== "paid") ||
+      onDelete
+  );
   const amounts = resolveRecordAmounts(invoice);
   const totalsRows = buildTotalsRows(amounts);
   // The same column list the export and the editor preview read. Before this,
@@ -302,114 +310,135 @@ export default function InvoiceModal({
   };
 
   return (
-    <Modal open onClose={onClose} labelledBy={titleId} className="max-w-6xl">
-      <div className="flex flex-col max-h-[95vh]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-5 py-4 dark:border-slate-700 dark:bg-slate-900">
-          <div className="min-w-0">
-            <MicroLabel as="p" variant="section">
-              {documentSpec.noun}
-            </MicroLabel>
-            <h2
-              id={titleId}
-              className="truncate text-xl font-semibold text-slate-900 dark:text-slate-100"
-            >
-              {invoice.invoiceNumber}
-            </h2>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {onEdit ? (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => onEdit(invoice._id)}
-                disabled={isMutating}
-              >
-                <Pencil1Icon className="w-4 h-4" />
-                Edit
-              </Button>
-            ) : null}
-            {onDuplicate ? (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => onDuplicate(invoice._id)}
-                disabled={isMutating}
-              >
-                <CopyIcon className="w-4 h-4" />
-                Duplicate
-              </Button>
-            ) : null}
-            {onConvert && isProvisional ? (
-              <Button
-                size="sm"
-                onClick={() => onConvert(invoice._id)}
-                disabled={isMutating}
-              >
-                Convert to invoice
-              </Button>
-            ) : null}
-            {/* Offered on an issued invoice only. A draft can still simply be
-                edited — nobody holds a copy of it yet. */}
-            {onCreateNote && documentKind === "invoice" && status !== "draft" ? (
-              <>
+    <Modal
+      open
+      onClose={onClose}
+      labelledBy={titleId}
+      className="flex max-h-[calc(100vh_-_1.5rem)] max-w-6xl flex-col sm:max-h-[calc(100vh_-_3rem)] supports-[height:100dvh]:max-h-[calc(100dvh_-_1.5rem)] sm:supports-[height:100dvh]:max-h-[calc(100dvh_-_3rem)]"
+    >
+      <header className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900 sm:px-5">
+        <div className="min-w-0">
+          <MicroLabel as="p" variant="section">
+            {documentSpec.noun}
+          </MicroLabel>
+          <h2
+            id={titleId}
+            className="break-words text-xl font-semibold text-slate-900 [overflow-wrap:anywhere] dark:text-slate-100"
+          >
+            {invoice.invoiceNumber}
+          </h2>
+        </div>
+        <div className="shrink-0">
+          <ModalCloseButton onClose={onClose} />
+        </div>
+      </header>
+
+      {/* The title and close affordance stay visible; actions scroll with the
+          preview so they cannot consume the entire dialog on short screens. */}
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <div className="space-y-3 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900 sm:px-5">
+          {hasManagementActions ? (
+            <div role="group" aria-label="Manage invoice" className="flex flex-wrap items-center gap-2">
+              {onEdit ? (
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => onCreateNote(invoice._id, "credit_note")}
+                  onClick={() => onEdit(invoice._id)}
                   disabled={isMutating}
                 >
-                  Credit note
+                  <Pencil1Icon className="w-4 h-4" />
+                  Edit
                 </Button>
+              ) : null}
+              {onDuplicate ? (
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => onCreateNote(invoice._id, "debit_note")}
+                  onClick={() => onDuplicate(invoice._id)}
                   disabled={isMutating}
                 >
-                  Debit note
+                  <CopyIcon className="w-4 h-4" />
+                  Duplicate
                 </Button>
-              </>
-            ) : null}
+              ) : null}
+              {onConvert && isProvisional ? (
+                <Button
+                  size="sm"
+                  onClick={() => onConvert(invoice._id)}
+                  disabled={isMutating}
+                >
+                  Convert to invoice
+                </Button>
+              ) : null}
+              {/* Offered on an issued invoice only. A draft can still simply be
+                  edited — nobody holds a copy of it yet. */}
+              {onCreateNote && documentKind === "invoice" && status !== "draft" ? (
+                <>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onCreateNote(invoice._id, "credit_note")}
+                    disabled={isMutating}
+                  >
+                    Credit note
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onCreateNote(invoice._id, "debit_note")}
+                    disabled={isMutating}
+                  >
+                    Debit note
+                  </Button>
+                </>
+              ) : null}
+              {onSettle && status !== "paid" ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onSettle(invoice._id)}
+                  disabled={isMutating}
+                >
+                  Settle
+                </Button>
+              ) : null}
+              {onDelete ? (
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={() => onDelete(invoice._id)}
+                  disabled={isMutating}
+                >
+                  Delete
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+          <div
+            className={`grid min-w-0 items-start gap-3 md:grid-cols-2 lg:grid-cols-[max-content_minmax(0,1fr)] ${hasManagementActions ? "border-t border-slate-200 pt-3 dark:border-slate-700" : ""}`}
+          >
+            <div role="group" aria-label="Export invoice" className="flex min-w-0 flex-wrap items-center gap-2">
+              <Button size="sm" variant="outline" onClick={exportPdf}>
+                <DownloadIcon className="w-4 h-4" />
+                Print / PDF
+              </Button>
+              <Button size="sm" variant="outline" onClick={exportHtml}>
+                <FileIcon className="w-4 h-4" />
+                HTML
+              </Button>
+              <Button size="sm" variant="outline" onClick={exportCsv}>
+                <DownloadIcon className="w-4 h-4" />
+                CSV
+              </Button>
+              <Button size="sm" variant="outline" onClick={exportJson}>
+                JSON
+              </Button>
+            </div>
             <ShareInvoiceButtons
               invoice={invoice}
               upiVpa={payment?.upiVpa}
+              className="min-w-0"
             />
-            {onSettle && status !== "paid" ? (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => onSettle(invoice._id)}
-                disabled={isMutating}
-              >
-                Settle
-              </Button>
-            ) : null}
-            {onDelete ? (
-              <Button
-                size="sm"
-                variant="destructive"
-                onClick={() => onDelete(invoice._id)}
-                disabled={isMutating}
-              >
-                Delete
-              </Button>
-            ) : null}
-            <Button size="sm" variant="outline" onClick={exportPdf}>
-              <DownloadIcon className="w-4 h-4" />
-              Print / PDF
-            </Button>
-            <Button size="sm" variant="outline" onClick={exportHtml}>
-              <FileIcon className="w-4 h-4" />
-              HTML
-            </Button>
-            <Button size="sm" variant="outline" onClick={exportCsv}>
-              <DownloadIcon className="w-4 h-4" />
-              CSV
-            </Button>
-            <Button size="sm" variant="outline" onClick={exportJson}>
-              JSON
-            </Button>
-            <ModalCloseButton onClose={onClose} />
           </div>
         </div>
 
@@ -419,7 +448,7 @@ export default function InvoiceModal({
           </div>
         ) : null}
 
-        <div className="min-h-0 flex-1 overflow-auto p-4 sm:p-6">
+        <div className="p-4 sm:p-6">
           <article className="mx-auto max-w-4xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-md dark:border-slate-700 dark:bg-slate-950">
             <header className="flex flex-wrap justify-between gap-5 border-b border-slate-200 bg-slate-900 px-6 py-6 text-slate-100 sm:px-8 dark:border-slate-700">
               <div>

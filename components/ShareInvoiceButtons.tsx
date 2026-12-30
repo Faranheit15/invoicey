@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import { ChatBubbleIcon, Share1Icon } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
 import { resolveRecordAmounts } from "@/lib/invoice-domain";
@@ -39,6 +39,7 @@ export function ShareInvoiceButtons({
   className,
 }: ShareInvoiceButtonsProps) {
   const [status, setStatus] = useState("");
+  const helpId = useId();
 
   const message = useMemo(
     () =>
@@ -99,19 +100,19 @@ export function ShareInvoiceButtons({
 
   return (
     <div className={className}>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" onClick={openWhatsApp}>
+      <div role="group" aria-label="Share invoice" className="flex flex-wrap items-center gap-2">
+        <Button type="button" size="sm" variant="outline" onClick={openWhatsApp} aria-describedby={helpId}>
           <ChatBubbleIcon aria-hidden="true" />
           Share on WhatsApp
         </Button>
         {canShareNatively ? (
-          <Button type="button" variant="ghost" onClick={shareNative}>
+          <Button type="button" size="sm" variant="ghost" onClick={shareNative}>
             <Share1Icon aria-hidden="true" />
             Share&hellip;
           </Button>
         ) : null}
       </div>
-      <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+      <p id={helpId} className="mt-2 text-xs text-slate-500 dark:text-slate-400">
         Opens WhatsApp with the message ready. You attach the invoice and press
         send &mdash; Invoicey never sends anything for you.
       </p>
