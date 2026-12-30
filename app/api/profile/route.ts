@@ -49,9 +49,9 @@ const MAX_ADDRESS = 1000;
 const MAX_LONG = 2000;
 const MAX_URL = 2000;
 
-export const MIN_DUE_DAYS = 0;
-export const MAX_DUE_DAYS = 365;
-export const DEFAULT_DUE_DAYS = 14;
+const MIN_DUE_DAYS = 0;
+const MAX_DUE_DAYS = 365;
+const DEFAULT_DUE_DAYS = 14;
 
 interface RawBusinessProfile {
   companyName?: unknown;
@@ -85,7 +85,7 @@ export interface BusinessProfileResponse {
 }
 
 /** What GET returns before the user has ever saved. Every key present, all empty. */
-export const emptyBusinessProfile = (): Required<BusinessProfileFields> => ({
+const emptyBusinessProfile = (): Required<BusinessProfileFields> => ({
   companyName: "",
   companyEmail: "",
   companyPhone: "",
@@ -149,7 +149,7 @@ const clampDueDays = (value: unknown): number => {
  * separate, as they are in the invoice route: a lowercased pasted GSTIN is
  * corrected, a wrong one is refused.
  */
-export const normalizeBusinessProfile = (
+const normalizeBusinessProfile = (
   raw: RawBusinessProfile
 ): { profile: Required<BusinessProfileFields> } | { error: string } => {
   const companyGstin = normalizeGstin(
