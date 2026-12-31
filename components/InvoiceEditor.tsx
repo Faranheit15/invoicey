@@ -121,6 +121,7 @@ type EditorMode = "create" | "edit";
 interface InvoiceEditorProps {
   mode: EditorMode;
   invoiceId?: string;
+  aiDemoEnabled?: boolean;
 }
 
 // Input ceilings. The server recomputes and clamps every total, so these exist
@@ -212,7 +213,7 @@ function ToggleRow({
   );
 }
 
-export default function InvoiceEditor({ mode, invoiceId }: InvoiceEditorProps) {
+export default function InvoiceEditor({ mode, invoiceId, aiDemoEnabled = false }: InvoiceEditorProps) {
   const router = useRouter();
   const [invoice, setInvoice] = useState<InvoiceFormState>(
     createDefaultInvoiceFormState()
@@ -1287,12 +1288,17 @@ export default function InvoiceEditor({ mode, invoiceId }: InvoiceEditorProps) {
                     ? "Charge more against an invoice you have already issued (§34 CGST)."
                     : "A pre-supply quote of what the invoice will say. It is not a tax invoice."}
             </p>
+            {mode === "create" && !isNote && !aiDemoEnabled ? (
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                AI drafting is unavailable. You can create, save and export using the regular editor.
+              </p>
+            ) : null}
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
             {/* Not on a note: it is pre-filled from the invoice it corrects, and
                 a drafting assistant that rewrote those lines from a sentence
                 would be editing a legal reference the user never typed. */}
-            {mode === "create" && !isNote ? (
+            {mode === "create" && !isNote && aiDemoEnabled ? (
               <Button
                 type="button"
                 variant="outline"
@@ -1334,7 +1340,7 @@ export default function InvoiceEditor({ mode, invoiceId }: InvoiceEditorProps) {
           </div>
         </div>
 
-        {mode === "create" && !isNote && isAiPanelVisible ? (
+        {mode === "create" && !isNote && aiDemoEnabled && isAiPanelVisible ? (
           <div className="mb-6">
             <InvoiceAiAssistant
               invoice={invoice}

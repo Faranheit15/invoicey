@@ -726,8 +726,7 @@ export default function AuthPage() {
               >
                 Privacy Policy
               </Link>
-              , which explain what Invoicey stores and what it sends to Google
-              Gemini when you use the AI assistant.
+              , which explain what Invoicey stores and how it handles your data.
             </p>
           </CardContent>
         </Card>

@@ -44,7 +44,7 @@ Invoicey is designed for freelancers, founders, and small teams that need a simp
   - currency + status select fields
   - company logo URL support
   - live preview
-- AI-assisted invoice drafting from natural language prompts with follow-up clarification
+- Opt-in AI drafting demo for fictional data in local development only; hosted invoicing is manual
 - Export formats:
   - Print/PDF
   - HTML
@@ -236,7 +236,9 @@ App runs at `http://localhost:3000`.
 | `FIREBASE_ADMIN_CREDENTIALS` | Yes | Firebase Admin service account JSON or base64 JSON |
 | `MONGODB_URI` | Yes | MongoDB connection URI |
 | `JWT_SECRET` | Yes | Secret used for session token signing |
-| `GEMINI_API_KEY` | Yes (for AI assistant) | Gemini API key used by `/api/ai/invoice-assistant` |
+| `INVOICE_AI_SYNTHETIC_DEMO` | Optional (local dev only) | Set to `true` to enable the fictional-data demo; never available in hosted production or previews |
+| `INVOICE_AI_DEBUG_SYNTHETIC_PROMPTS` | Optional (local dev only) | Explicit console-only debugging for fictional examples, disabled when Sentry is configured; routine database logs do not store prompt text |
+| `GEMINI_API_KEY` | Only for local AI demo | Gemini API key; no real personal or confidential data |
 | `GEMINI_MODEL` | Optional | Gemini model id (default: `gemini-2.5-flash`) |
 | `INVOICE_AI_PROVIDER` | Optional | Provider switch for AI assistant (default: `gemini`) |
 
@@ -271,9 +273,9 @@ bun run start   # production server
 
 ### `POST /api/ai/invoice-assistant`
 
-- Accepts natural language invoice input + current form draft
-- Uses Gemini to extract normalized invoice fields
-- Returns form patch payload and clarification questions
+- Hosted production and previews return a 503 before authentication, request parsing, quota or provider use.
+- Explicitly enabled local development accepts fictional natural-language input and the fictional form draft.
+- Uses Gemini to propose field patches and clarification questions; never use personal or confidential data with the unpaid service.
 
 ### `PUT /api/invoices?id=<invoiceId>`
 

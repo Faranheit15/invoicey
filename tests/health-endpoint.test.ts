@@ -83,3 +83,22 @@ describe("GET /api/health", () => {
     expect(await last.text()).toBe("");
   });
 });
+
+it("does not require a provider key when hosted AI is disabled", async () => {
+  const names = ["MONGODB_URI", "FIREBASE_ADMIN_CREDENTIALS", "GEMINI_API_KEY", "INVOICE_AI_SYNTHETIC_DEMO"] as const;
+  const saved = names.map((name) => process.env[name]);
+  try {
+    process.env.MONGODB_URI = "mongodb://127.0.0.1:1/invoicey-test";
+    process.env.FIREBASE_ADMIN_CREDENTIALS = "{}";
+    delete process.env.GEMINI_API_KEY;
+    process.env.INVOICE_AI_SYNTHETIC_DEMO = "true";
+    const response = await probe("198.51.100.6");
+    expect((await response.json()).checks.config).toBe("ok");
+  } finally {
+    names.forEach((name, index) => {
+      const value = saved[index];
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    });
+  }
+});
