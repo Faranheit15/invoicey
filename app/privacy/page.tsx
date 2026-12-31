@@ -66,8 +66,8 @@ export default function PrivacyPage() {
         <LegalSection title="The short version">
           <p>
             You sign in, you type invoices, we store them so you can come back to
-            them. If you use the AI assistant, the draft you are working on is
-            sent to Google to be turned into fields. We do not sell anything, we
+            them. AI drafting is disabled on the hosted service; ordinary invoice
+            creation and exports work without it. We do not sell anything, we
             do not advertise, and we do not share your invoices with anyone
             except the service providers listed below that we need in order to
             run the product. You can export everything and delete everything, from
@@ -162,19 +162,13 @@ export default function PrivacyPage() {
             size-capped.
           </p>
           <p>
-            One of those entries is much more detailed than the rest and we would
-            rather say so than let you find out:{" "}
-            <strong className="font-semibold text-slate-900 dark:text-white">
-              when you use the AI assistant, we keep our own copy of what was
-              sent
-            </strong>{" "}
-            — the message you typed and the full draft it was working on, which
-            means your business details, your client&apos;s name, email and
-            address, the line items, and the payment/bank note if you have filled
-            one in. It is kept for 30 days and then deleted automatically. It
-            exists so the maintainer can debug a bad AI response. If that is not
-            a trade you want to make, do not use the assistant — the rest of the
-            product does not write these entries.
+            Earlier versions of the AI assistant could log the entered message
+            and full invoice draft for debugging, including client details and
+            payment notes. Those records were assigned a 30-day expiry; the
+            automatic deletion of older entries depends on database expiry
+            configuration. Disabling the assistant does not itself delete
+            historical records. Routine AI diagnostic logs no longer include
+            full prompts or messages.
           </p>
           <p>
             <strong className="font-semibold text-slate-900 dark:text-white">
@@ -210,70 +204,31 @@ export default function PrivacyPage() {
           className="scroll-mt-24 space-y-3 rounded-lg border border-sky-200 bg-sky-50/80 p-5 dark:border-sky-400/30 dark:bg-sky-500/10"
         >
           <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
-            The AI assistant sends your draft to Google
+            AI drafting is disabled on the hosted service
           </h2>
           <div className="space-y-3 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
             <p>
-              This is the part people are most likely to be surprised by, so it
-              gets its own section.
+              Invoicey’s regular editor, preview, saving and exports work
+              without AI. Hosted invoice drafting does not submit your drafts
+              to Gemini.
             </p>
             <p>
-              When you use the AI assistant to draft an invoice,{" "}
-              <strong className="font-semibold text-slate-900 dark:text-white">
-                the entire draft you are currently working on is sent to
-                Google&apos;s Gemini API
-              </strong>{" "}
-              , along with your message and up to the last ten turns of your
-              conversation with the assistant. The draft is serialised whole, so
-              that includes your business details, your client&apos;s name, email
-              address and postal address, every line-item description, and every
-              amount. It has to be — that is what lets the assistant fill in the
-              right fields.
+              Earlier versions of the optional assistant sent the current
+              invoice draft, messages and conversation history to Google’s
+              Gemini API when the assistant was used. That could include
+              business details, client contact information, line items and
+              payment notes. The provider was described as free-tier Gemini,
+              whose terms restrict personal, sensitive and confidential
+              inputs.
             </p>
             <p>
-              The assistant never writes to your saved invoices. It hands a
-              suggested set of changes back to your browser, you review them, and
-              nothing is stored until you press Save. It is only available while
-              you are creating a new invoice.{" "}
-              <strong className="font-semibold text-slate-900 dark:text-white">
-                If you never open the AI panel, nothing is ever sent to
-                Google&apos;s AI service.
-              </strong>
-            </p>
-            <p>
-              We currently call Gemini on Google&apos;s{" "}
-              <strong className="font-semibold text-slate-900 dark:text-white">
-                free tier
-              </strong>
-              . Under its terms, the content sent and the responses produced{" "}
-              <strong className="font-semibold text-slate-900 dark:text-white">
-                may be used by Google to improve its products and may be read by
-                human reviewers
-              </strong>
-              — and that content includes your clients&apos; details as they
-              appear in the draft you send to the assistant. We would rather this
-              were not the case, and moving to a paid key (where prompts are{" "}
-              <em>not</em> used for training and are retained only briefly for
-              security and legal compliance) is on the list. Until this paragraph
-              says otherwise, assume the free-tier terms apply.
-            </p>
-            <p>
-              The assistant can also work from text you paste into it — a
-              client&apos;s email, a WhatsApp message, a scope note — and extract
-              the invoice from that.{" "}
-              <strong className="font-semibold text-slate-900 dark:text-white">
-                Whatever you paste is sent to Google too
-              </strong>
-              , including anything personal about the sender that happens to be
-              in it, such as a signature block, a phone number or an unrelated
-              paragraph further down the thread. Paste the part you need rather
-              than the whole message.
-            </p>
-            <p>
-              This is the single most important thing on this page, which is why
-              it is not buried: if you do not want your clients&apos; names and
-              addresses reaching Google, do not use the AI assistant. Everything
-              else in Invoicey works without it.
+              The assistant is retained for opt-in local development with
+              fictional examples only, not hosted customer work. See{" "}
+              <a href="https://aistudio.google.com/docs/terms#data-use-unpaid" className="underline underline-offset-4">
+                Google’s unpaid service terms
+              </a>
+              . Do not submit real client messages or personal or confidential
+              details to the demo.
             </p>
           </div>
         </section>
@@ -293,7 +248,7 @@ export default function PrivacyPage() {
               ],
               [
                 "Google LLC (Gemini API)",
-                "The invoice draft you send to the AI assistant, and only when you use it",
+                "Earlier optional AI drafting requests; hosted AI drafting is now disabled",
                 "Google's global infrastructure",
               ],
               [
@@ -384,12 +339,13 @@ export default function PrivacyPage() {
               <strong className="font-semibold text-slate-900 dark:text-white">
                 Technical logs:
               </strong>{" "}
-              on the schedule below. These are enforced automatically by the
-              database expiring each record, not by anyone remembering to do it.
+              the application assigns expiry dates on the schedule below. Automatic
+              removal requires the database expiry index to be configured;
+              historical deletion has not been independently verified.
             </li>
           </LegalList>
           <LegalTable
-            headers={["Kind of log", "Deleted after"]}
+            headers={["Kind of log", "Intended expiry"]}
             rows={LOG_RETENTION_ROWS.map((row) => [row.kind, row.window])}
           />
           <p>

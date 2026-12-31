@@ -132,6 +132,9 @@ const nextConfig: NextConfig = {
  */
 export default withSentryConfig(nextConfig, {
   silent: true,
+  // Build-plugin telemetry is independent of runtime DSNs and defaults on.
+  // Keep builds free of this optional outbound diagnostic traffic.
+  telemetry: false,
   sourcemaps: { disable: true },
   webpack: {
     // Strip the SDK's debug logging from the client bundle.

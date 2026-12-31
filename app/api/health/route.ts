@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { clientIp } from "@/lib/server/log";
 import { consumeRateLimit } from "@/lib/server/rate-limit";
+import { isInvoiceAssistantDemoEnabled } from "@/lib/ai/invoice-assistant/availability";
 
 /**
  * Public liveness/readiness probe for an external uptime monitor.
@@ -124,11 +125,13 @@ const checkAuth = async (): Promise<CheckResult> => {
 const REQUIRED_ENV = [
   "MONGODB_URI",
   "FIREBASE_ADMIN_CREDENTIALS",
-  "GEMINI_API_KEY",
 ] as const;
 
 const checkConfig = (): CheckResult =>
-  REQUIRED_ENV.every((name) => Boolean(process.env[name])) ? "ok" : "fail";
+  REQUIRED_ENV.every((name) => Boolean(process.env[name])) &&
+  (!isInvoiceAssistantDemoEnabled() || Boolean(process.env.GEMINI_API_KEY?.trim()))
+    ? "ok"
+    : "fail";
 
 export async function GET(req: NextRequest) {
   const ip = clientIp(req) ?? "unknown";
@@ -150,8 +153,8 @@ export async function GET(req: NextRequest) {
   // assistant is non-essential by design, and a Gemini blip must not page
   // anyone at 3am or turn the status page red.
 
-  // config being incomplete is not on its own an outage — GEMINI_API_KEY only
-  // disables the assistant — so it is reported but does not decide the status
+  // An intentionally disabled optional AI demo does not require a Gemini key.
+  // Config is reported but does not by itself decide the status
   // code. Mongo or Firebase down means every signed-in user is broken, and that
   // MUST be a 503: the monitor keys off the status code, not the body, and a
   // 200 with "degraded" in the payload alerts nobody.

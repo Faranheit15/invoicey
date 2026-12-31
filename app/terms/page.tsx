@@ -127,9 +127,8 @@ export default function TermsPage() {
         <LegalSection title="Your content">
           <p>
             Your invoices are yours. We claim no ownership of them. You grant us
-            only the permission needed to store, display and export them for you,
-            and to send a draft to Google&apos;s Gemini API when you choose to use
-            the AI assistant — which is described in detail in our{" "}
+            only the permission needed to store, display and export them for you.
+            Hosted AI drafting is disabled, as described in our{" "}
             <Link
               href="/privacy#ai"
               className="font-medium text-sky-700 underline underline-offset-4 hover:text-sky-900 dark:text-sky-300 dark:hover:text-sky-100"
@@ -162,9 +161,10 @@ export default function TermsPage() {
 
         <LegalSection title="The AI assistant">
           <p>
-            It guesses. It will sometimes guess wrong — wrong amounts, wrong
-            dates, invented detail. It never saves anything by itself: it
-            proposes changes, you review them, you press Save.{" "}
+            AI drafting is disabled on the hosted service. The opt-in local
+            development demo is for fictional examples only, not real personal
+            or confidential information. AI suggestions can be wrong; always
+            review the numbers and dates before saving.{" "}
             <strong className="font-semibold text-slate-900 dark:text-white">
               Check the numbers before you send an invoice to a client.
             </strong>{" "}

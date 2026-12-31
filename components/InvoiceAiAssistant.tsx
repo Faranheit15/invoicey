@@ -188,13 +188,16 @@ export default function InvoiceAiAssistant({
             AI Invoice Assistant
           </CardTitle>
           <span className="inline-flex items-center rounded-full border border-sky-200/80 bg-white/80 px-2.5 py-1 text-xs font-semibold text-sky-700 backdrop-blur dark:border-sky-400/40 dark:bg-sky-500/10 dark:text-sky-200">
-            Free Beta
+            Local fictional-data demo
           </span>
         </div>
         <p className="text-sm text-slate-600 dark:text-slate-300">
           {isPasteMode
-            ? "Paste the client's email, WhatsApp message or scope note — Hindi and Hinglish are fine — and I'll pull the invoice out of it."
-            : "Describe your invoice in natural language and I'll fill the form below."}
+            ? "Paste a fictional example email or scope note — Hindi and Hinglish are fine — and I’ll extract the invoice details."
+            : "Describe a fictional invoice in natural language to try the form-filling assistant."}
+        </p>
+        <p className="text-xs font-medium text-slate-700 dark:text-slate-200">
+          Fictional data only. Never paste actual client messages, personal or confidential details.
         </p>
       </CardHeader>
 
@@ -248,7 +251,7 @@ export default function InvoiceAiAssistant({
             id="invoice-ai-prompt"
             placeholder={
               isPasteMode
-                ? "Paste the client's mail or message here. Example: “Please invoice 18 hours of backend consulting at Rs 2,500/hr plus Rs 8,000 setup, 18% GST, we're in Bengaluru, payment in 15 days.”"
+                ? "Paste a fictional example here. Example: “Please invoice 18 hours of backend consulting at Rs 2,500/hr plus Rs 8,000 setup, 18% GST, we're in Bengaluru, payment in 15 days.”"
                 : "Example: Web development for TechCorp, 40 hours at $120/hr, plus $500 for cloud hosting, due in 30 days, USD."
             }
             value={prompt}

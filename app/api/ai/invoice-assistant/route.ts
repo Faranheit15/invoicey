@@ -9,6 +9,11 @@ import {
 import { reserveDailyAiQuota } from "@/lib/ai/invoice-assistant/quota";
 import { logEvent } from "@/lib/server/log";
 import { consumeRateLimit } from "@/lib/server/rate-limit";
+import {
+  AI_UNAVAILABLE_MESSAGE,
+  isInvoiceAssistantDemoEnabled,
+  isSyntheticPromptDebugEnabled,
+} from "@/lib/ai/invoice-assistant/availability";
 
 const AI_AUTH_MESSAGES = {
   EmailNotVerified:
@@ -104,6 +109,15 @@ const classifyAiProviderError = (message: string) => {
 };
 
 export async function POST(req: NextRequest) {
+  // Reject before auth, parsing, quota reservations, provider requests or logs.
+  // Older clients and direct API calls are denied even if they still show AI.
+  if (!isInvoiceAssistantDemoEnabled()) {
+    return NextResponse.json(
+      { error: AI_UNAVAILABLE_MESSAGE },
+      { status: 503, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
   let userUid: string;
   try {
     userUid = await requireUser(req);
@@ -161,17 +175,18 @@ export async function POST(req: NextRequest) {
       request
     );
 
-    // Full prompt captured per the owner's explicit ask; the writer size-caps
-    // and redacts it. No key can leak — telemetry never carries the request URL.
+    // Keep debugging of fictional prompts explicit and local-only. Routine
+    // database telemetry never duplicates the user message or invoice draft.
+    if (isSyntheticPromptDebugEnabled()) {
+      console.debug("Synthetic invoice assistant prompt:", telemetry.userPrompt);
+    }
     logEvent({
       category: "ai",
       event: "ai.request",
       userId: userUid,
-      message: request.message,
       meta: {
         model: telemetry.model,
         provider: telemetry.provider,
-        fullPrompt: telemetry.userPrompt,
         conversationLen: request.conversation.length,
         promptChars: telemetry.userPrompt.length,
         // Which input path the turn came from, so the extraction/generation
@@ -204,7 +219,7 @@ export async function POST(req: NextRequest) {
         category: "ai",
         event: "ai.error",
         userId: userUid,
-        message: err.message,
+        message: "AI request failed",
       });
     }
 
