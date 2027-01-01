@@ -1,49 +1,47 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
-import Invoice from "@/models/Invoice";
 
-// This route must run on every invocation (never cached/prerendered) — it is a
-// liveness ping, not a cacheable response.
+// Never cache/prerender a readiness probe.
 export const dynamic = "force-dynamic";
 
+const response = (body: { ok: boolean; error?: string }, status: number) =>
+  NextResponse.json(body, {
+    status,
+    headers: { "Cache-Control": "no-store" },
+  });
+
+function authorized(req: NextRequest): boolean {
+  const secret = process.env.CRON_SECRET;
+  if (!secret?.trim()) return false;
+  const expected = Buffer.from(`Bearer ${secret}`);
+  const received = Buffer.from(req.headers.get("authorization") ?? "");
+  return received.length === expected.length && timingSafeEqual(received, expected);
+}
+
 /**
- * Keep-alive endpoint.
- *
- * Free-tier (M0) MongoDB Atlas clusters are paused after a long stretch of
- * inactivity, after which they need a manual resume. This performs one cheap,
- * real read so the cluster registers activity and stays awake. It is triggered
- * on a schedule by Vercel Cron (see vercel.json).
- *
- * When CRON_SECRET is set, Vercel Cron sends it as `Authorization: Bearer <secret>`;
- * we require it so the endpoint can't be hit by arbitrary traffic. If it is not
- * set, the endpoint is open (fine for a read-only ping, but setting it is better).
+ * Existing once-daily Vercel Cron connects to Atlas and pings it.
+ * Require CRON_SECRET even when configuration is absent. Do not touch invoice
+ * collections, return business metrics, or expose database error details.
  */
 export async function GET(req: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET;
-  if (cronSecret) {
-    const authHeader = req.headers.get("authorization");
-    if (authHeader !== `Bearer ${cronSecret}`) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+  if (!authorized(req)) {
+    return response({ ok: false, error: "Unauthorized" }, 401);
   }
 
+  let stage: "connect" | "ping" = "connect";
   try {
-    await connectDB();
-    // estimatedDocumentCount uses collection metadata — O(1), no scan — but is a
-    // genuine round-trip to the cluster, which is all that's needed to keep it awake.
-    const invoiceCount = await Invoice.estimatedDocumentCount();
-
-    return NextResponse.json({
-      ok: true,
-      invoiceCount,
-      checkedAt: new Date().toISOString(),
-    });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown error";
-    console.error("Keep-alive DB check failed:", message);
-    return NextResponse.json(
-      { ok: false, error: "Database unreachable" },
-      { status: 503 }
-    );
+    // Import only after authentication, so missing DB configuration does not
+    // break the auth gate or initialize a connection for unauthorized callers.
+    const { default: connectDB } = await import("@/lib/mongodb");
+    const mongoose = await connectDB();
+    stage = "ping";
+    const db = mongoose.connection.db;
+    if (!db) throw new Error("No database handle");
+    await db.admin().command({ ping: 1 });
+    console.info("Keep-alive DB check succeeded");
+    return response({ ok: true }, 200);
+  } catch {
+    console.warn(`Keep-alive DB check failed: ${stage}`);
+    return response({ ok: false, error: "Database unreachable" }, 503);
   }
 }

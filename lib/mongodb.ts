@@ -106,7 +106,9 @@ const connectDB = async () => {
     // Do NOT process.exit here: this runs inside request handlers, and exiting
     // would drop every concurrent in-flight request on a single transient blip.
     // Re-throw so the individual request fails with a 500 and the process survives.
-    console.error("MongoDB connection error:", error);
+    // Errors can contain connection strings or host details. Never emit those
+    // from the shared connection helper; the caller gets the original error.
+    console.error("MongoDB connection error");
     throw error;
   }
 };
