@@ -21,10 +21,8 @@ import { consumeRateLimit } from "@/lib/server/rate-limit";
  *   - No exception text and no stack: every check collapses its error to a
  *     boolean, the same discipline as dropping `details: err.message` from the
  *     API routes.
- *   - No counts. /api/cron/keep-alive is the obvious template for this file and
- *     it returns `invoiceCount`; that is fine there because it is CRON_SECRET
- *     gated. DO NOT COPY IT HERE — a public invoice counter is a free business
- *     metric for anyone who curls it on a schedule.
+ *   - No counts. A public invoice counter would disclose business metrics.
+ *     The separate authenticated keep-alive route also uses a collection-free ping.
  *   - No latency figures: a precise timing readout on an endpoint that performs
  *     a database round trip is a timing oracle.
  *
@@ -76,6 +74,7 @@ const withDeadline = async (
 };
 
 const checkDatabase = async (): Promise<CheckResult> => {
+  let stage: "setup" | "connect" | "ping" = "setup";
   try {
     // Imported lazily for two reasons: lib/mongodb.ts throws at MODULE scope
     // when MONGODB_URI is absent (a static import would turn a missing env var
@@ -90,16 +89,20 @@ const checkDatabase = async (): Promise<CheckResult> => {
       // the existing pool rather than dialling a second one — a health check
       // that opened its own connection every 3 minutes would eat the M0
       // connection budget it is supposed to be watching.
+      stage = "connect";
       await connectDB();
+      stage = "ping";
       const db = mongoose.connection.db;
       if (!db) throw new Error("no db handle");
-      // A ping, not keep-alive's estimatedDocumentCount(): cheaper, touches no
-      // collection, and this route is hit far more often than the cron is.
+      // A ping touches no collection, as with the authenticated cron.
       await db.admin().command({ ping: 1 });
     })();
 
-    return (await withDeadline(ping, DB_PING_TIMEOUT_MS)) ? "ok" : "fail";
+    if (await withDeadline(ping, DB_PING_TIMEOUT_MS)) return "ok";
+    console.warn(`Health DB check deadline: ${stage}`);
+    return "fail";
   } catch {
+    console.warn(`Health DB check failed: ${stage}`);
     return "fail";
   }
 };
