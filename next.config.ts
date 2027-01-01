@@ -132,6 +132,7 @@ const nextConfig: NextConfig = {
  */
 export default withSentryConfig(nextConfig, {
   silent: true,
+  telemetry: false,
   sourcemaps: { disable: true },
   webpack: {
     // Strip the SDK's debug logging from the client bundle.
