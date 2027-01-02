@@ -157,7 +157,9 @@ export default function Header() {
           </div>
         </Link>
 
-        <nav className="hidden items-center gap-5 text-sm text-slate-600 dark:text-slate-300 md:flex">
+        {/* The signed-in navigation plus actions exceed tablet width. Keep one
+            compact menu below xl, including admin links and long user names. */}
+        <nav aria-label="Main navigation" className="hidden items-center gap-5 text-sm text-slate-600 dark:text-slate-300 xl:flex">
           {navLinks.map((link) => (
             <Link
               key={link.href}
@@ -197,7 +199,7 @@ export default function Header() {
           ) : null}
         </nav>
 
-        <div className="hidden shrink-0 items-center gap-3 md:flex">
+        <div className="hidden shrink-0 items-center gap-3 xl:flex">
           <Button
             variant="outline"
             size="icon"
@@ -217,16 +219,17 @@ export default function Header() {
               <button
                 type="button"
                 onClick={() => router.push("/dashboard")}
-                className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-2 py-1 text-left hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-600"
+                aria-label={`Dashboard for ${user.name || "user"}`}
+                className="inline-flex min-w-0 items-center gap-2 rounded-full border border-slate-200 bg-white px-2 py-1 text-left hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-600"
               >
                 <Image
                   src={user.photoURL || fallbackAvatar}
-                  alt={user.name || "User avatar"}
+                  alt=""
                   width={28}
                   height={28}
-                  className="h-7 w-7 rounded-full"
+                  className="h-7 w-7 shrink-0 rounded-full"
                 />
-                <span className="pr-2 text-sm text-slate-700 dark:text-slate-200">
+                <span title={user.name} className="max-w-32 truncate pr-2 text-sm text-slate-700 dark:text-slate-200">
                   {user.name}
                 </span>
               </button>
@@ -241,7 +244,7 @@ export default function Header() {
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1 md:hidden">
+        <div className="flex shrink-0 items-center gap-1 xl:hidden">
           <Button
             variant="ghost"
             size="icon"
@@ -259,6 +262,8 @@ export default function Header() {
             size="icon"
             onClick={() => setMobileMenuOpen((open) => !open)}
             aria-label="Toggle menu"
+            aria-expanded={mobileMenuOpen}
+            aria-controls={mobileMenuOpen ? "invoicey-mobile-menu" : undefined}
           >
             {mobileMenuOpen ? (
               <Cross1Icon className="w-4 h-4" />
@@ -270,8 +275,8 @@ export default function Header() {
       </div>
 
       {mobileMenuOpen ? (
-        <div className="border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-950 md:hidden">
-          <nav className="flex flex-col gap-2 text-sm text-slate-700 dark:text-slate-200">
+        <div id="invoicey-mobile-menu" className="border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-950 xl:hidden">
+          <nav aria-label="Main navigation" className="flex flex-col gap-2 text-sm text-slate-700 dark:text-slate-200">
             <button
               type="button"
               onClick={toggleTheme}
